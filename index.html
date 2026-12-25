@@ -345,6 +345,9 @@ dialog:has(.hfzoom.big) :is(.eyebrow,h2,.foot,.hfbar,.row){display:none}@media(m
   .stage-actions{top:9px;bottom:auto;align-items:flex-start}
   .view-tag{display:none}
 }
+#reset-secrets{color:var(--accent);border-radius:7px;padding:7px 10px}
+#reset-secrets:disabled{opacity:.55;cursor:default}
+@media(max-width:440px){.progress{gap:4px}.progress span,#reset-secrets{font-size:12px;padding:7px 5px}}
 </style>
 </head>
 <body>
@@ -359,6 +362,7 @@ dialog:has(.hfzoom.big) :is(.eyebrow,h2,.foot,.hfbar,.row){display:none}@media(m
       <div class="progress" aria-live="polite">
         <span>Подарки <strong id="gift-count">0 / 8</strong></span>
         <span>Пасхалки <strong id="secret-count">0 / 18</strong></span>
+        <button type="button" class="quiet" id="reset-secrets" disabled>↺ Сбросить пасхалки</button>
       </div>
     </section>
     <figure class="room">
@@ -522,7 +526,7 @@ dialog:has(.hfzoom.big) :is(.eyebrow,h2,.foot,.hfbar,.row){display:none}@media(m
   }
 
   const secretButtons = decorations.map((secret, i) => makeHotspot('secret', button => {
-    state.secrets.add(i);
+    previousSecrets = null; state.secrets.add(i);
     save();
     refresh();
     const meme = element('div', '', 'meme');
@@ -532,7 +536,22 @@ dialog:has(.hfzoom.big) :is(.eyebrow,h2,.foot,.hfbar,.row){display:none}@media(m
     show(button, 'Пасхалка ' + (i + 1), secret.title, blocks);
   }));
 
+  const resetSecrets = document.getElementById('reset-secrets');
+  let previousSecrets = null;
+  resetSecrets.addEventListener('click', () => {
+    if (previousSecrets) {
+      state.secrets = previousSecrets;
+      previousSecrets = null;
+    } else {
+      previousSecrets = new Set(state.secrets);
+      state.secrets.clear();
+    }
+    save();
+    refresh();
+  });
   function refresh() {
+    resetSecrets.disabled = !previousSecrets && !state.secrets.size;
+    resetSecrets.textContent = previousSecrets ? '↶ Отменить сброс' : '↺ Сбросить пасхалки';
     document.getElementById('gift-count').textContent = state.gifts.size + ' / ' + gifts.length;
     document.getElementById('secret-count').textContent = state.secrets.size + ' / ' + decorations.length;
     choose.textContent = 'Все подарки';
@@ -590,7 +609,7 @@ guideButton.onclick=()=>{
  E('p','Назови номер подарка в созвоне. Каждая открывает «Все подарки» в своей копии комнаты. Можно просто смотреть демонстрацию экрана.'),
  E('p','Начните с № 1 — каждая получает шуточное разрешение. В № 2 выбирайте ход голосом или пройдите квест по отдельности и сравните финалы. В № 4 каждая листает мемы у себя и видит свой результат.'),
  E('p','№ 3, 5 и 6 — короткие игры для передышки. В № 8 выберите свою тему и обсудите её вслух. Завершите встречу предсказаниями из подарка № 7.'),
- hint('Ответы остаются на устройстве каждой участницы.'), row(btn('Все подарки',()=>library(guideButton),'go'),btn('Сбросить отметки',()=>{state.gifts.clear();state.secrets.clear();save();refresh();status.textContent='Отметки открытых подарков и пасхалок сброшены.'})),status],guideButton)
+ hint('Ответы остаются на устройстве каждой участницы.'), row(btn('Все подарки',()=>library(guideButton),'go'),btn('Сбросить всё',()=>{previousSecrets=null;state.gifts.clear();state.secrets.clear();save();refresh();status.textContent='Отметки открытых подарков и пасхалок сброшены.'})),status],guideButton)
 };
 let fortune=-1;
 function openGift(i,trigger){
